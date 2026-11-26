@@ -68,7 +68,8 @@ def obrien_fleming_bounds(looks: int, alpha: float = 0.05) -> np.ndarray:
     rng = np.random.default_rng(12345)
     sims = rng.standard_normal((1_000_000, looks)).cumsum(axis=1) / np.sqrt(np.arange(1, looks + 1))
     t = np.arange(1, looks + 1) / looks
-    spend = 2 * (1 - stats.norm.cdf(stats.norm.ppf(1 - alpha / 2) / np.sqrt(t)))  # cumulative alpha by look
+    # cumulative alpha by look: the one-sided Lan-DeMets O'Brien-Fleming function at alpha/2, on both sides
+    spend = 4 * (1 - stats.norm.cdf(stats.norm.ppf(1 - alpha / 4) / np.sqrt(t)))
     bounds, alive = [], np.ones(len(sims), bool)
     spent = 0.0
     for k in range(looks):
