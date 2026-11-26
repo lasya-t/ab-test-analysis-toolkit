@@ -66,7 +66,7 @@ def obrien_fleming_bounds(looks: int, alpha: float = 0.05) -> np.ndarray:
     """|z| thresholds for `looks` equally spaced analyses (Lan-DeMets O'Brien-Fleming spending), found by
     simulating the joint distribution of the z-statistics so the overall false-positive rate is `alpha`."""
     rng = np.random.default_rng(12345)
-    sims = rng.standard_normal((200_000, looks)).cumsum(axis=1) / np.sqrt(np.arange(1, looks + 1))
+    sims = rng.standard_normal((1_000_000, looks)).cumsum(axis=1) / np.sqrt(np.arange(1, looks + 1))
     t = np.arange(1, looks + 1) / looks
     spend = 2 * (1 - stats.norm.cdf(stats.norm.ppf(1 - alpha / 2) / np.sqrt(t)))  # cumulative alpha by look
     bounds, alive = [], np.ones(len(sims), bool)
@@ -74,8 +74,11 @@ def obrien_fleming_bounds(looks: int, alpha: float = 0.05) -> np.ndarray:
     for k in range(looks):
         target = spend[k] - spent  # alpha allowed at this look
         z = np.abs(sims[alive, k])
-        need = target * len(sims)
-        b = np.inf if need < 1 else np.sort(z)[::-1][int(need) - 1]
+        if k == 0:  # the first look has an exact answer; simulating a 1-in-100,000 tail would be noisy
+            b = stats.norm.ppf(1 - target / 2)
+        else:
+            need = target * len(sims)
+            b = np.inf if need < 1 else np.sort(z)[::-1][int(need) - 1]
         bounds.append(b)
         hit = np.zeros(len(sims), bool)
         hit[np.flatnonzero(alive)] = np.abs(sims[alive, k]) >= b
